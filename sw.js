@@ -1,7 +1,9 @@
 
-const CACHE_NAME = "npk-cache-v1";
+const CACHE_NAME = "npk-cache-v2";
 
 const FILES_TO_CACHE = [
+  "./",
+  "./index.html",
   "./npk-icons/manifest.webmanifest",
   "./npk-icons/icon-192.png",
   "./npk-icons/icon-512.png",
