@@ -3,7 +3,7 @@
   "name": "NPK – Reinigungsplanung",
   "short_name": "NPK",
   "description": "Wochen- und Schichtplanung für die Reinigung",
-  "start_url": "../NPK.html",
+  "start_url": "../",
   "scope": "../",
   "display": "standalone",
   "background_color": "#FFFFFF",
