@@ -1,5 +1,4 @@
-
-const CACHE_NAME = "npk-cache-v2";
+const CACHE_NAME = "npk-cache-v3";
 
 const FILES_TO_CACHE = [
   "./",
@@ -35,27 +34,46 @@ self.addEventListener("activate", event => {
   self.clients.claim();
 });
 
+// Network First: usa il server quando disponibile e la cache solo
+// quando la richiesta fallisce per assenza di connessione.
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
 
-  const url = new URL(event.request.url);
+  if (request.method !== "GET") return;
 
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(event.request).then(cached => {
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request);
+
+      if (response.ok && response.type === "basic") {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
+      }
+
+      return response;
+    } catch (error) {
+      const cached = await caches.match(request);
+
       if (cached) return cached;
 
-      return fetch(event.request).then(response => {
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME)
-            .then(cache => cache.put(event.request, copy));
+      // Se la navigazione non è in cache con il suo URL esatto,
+      // prova a restituire la pagina principale della PWA.
+      if (request.mode === "navigate") {
+        const appPage = await caches.match("./index.html");
+        if (appPage) return appPage;
+      }
+
+      return new Response(
+        "Sei offline e questa risorsa non è disponibile nella cache.",
+        {
+          status: 503,
+          statusText: "Offline",
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
         }
-
-        return response;
-      });
-    })
-  );
+      );
+    }
+  })());
 });
-
